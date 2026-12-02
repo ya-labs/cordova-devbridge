@@ -37,6 +37,11 @@ function appendToWidget(xml, tag) {
   return xml.replace(/<\/widget>\s*$/, `    ${tag}\n</widget>\n`);
 }
 
+function setPreference(xml, name, value) {
+  const existing = new RegExp(`\\s*<preference\\b[^>]*\\bname="${name}"[^>]*>`, 'gi');
+  return appendToWidget(xml.replace(existing, ''), `<preference name="${name}" value="${value}" />`);
+}
+
 // Mexe só no config.xml GERADO: o próximo `cordova prepare` o regenera a
 // partir do config.xml versionado, então nada vaza para release.
 // Sem servidor (cabo solto, `start` parado), o load de localhost falha e o
@@ -47,8 +52,18 @@ function patchConfigXml(xml, devUrl) {
   const devStart = `${devUrl}/index.html`;
   let out = xml.replace(CONTENT_RE, `<content src="${devStart}" />`);
   if (m[1] !== devStart) {
-    out = out.replace(/\s*<preference\b[^>]*\bname="errorurl"[^>]*>/gi, '');
-    out = appendToWidget(out, `<preference name="ErrorUrl" value="${bundledStartUrl(xml, m[1])}" />`);
+    out = setPreference(out, 'ErrorUrl', bundledStartUrl(xml, m[1]));
+  }
+  const prefs = preferences(out);
+  if (prefs.errorurl) {
+    // O ErrorUrl recria os plugins do Cordova. A splash nativa continua ligada
+    // à instância inicial, que precisa agendar a própria ocultação na abertura.
+    if (prefs.autohidesplashscreen?.toLowerCase() !== 'true') {
+      out = setPreference(out, 'AutoHideSplashScreen', 'true');
+    }
+    if (!prefs.splashscreendelay || prefs.splashscreendelay === '-1') {
+      out = setPreference(out, 'SplashScreenDelay', '3000');
+    }
   }
   const nav = `<allow-navigation href="${devUrl}/*" />`;
   if (!out.includes(nav)) out = appendToWidget(out, nav);
