@@ -86,6 +86,8 @@ devbridge build
 
 O `build` só abre o app se o `start` já estiver no ar. Sem servidor, o APK dev abre o `www` empacotado no último `build`, sem live reload. Para voltar ao servidor, com o `start` rodando, use `devbridge launch`, que fecha e reabre o app.
 
+No APK dev, a splash nativa fecha por tempo para que a troca para o `www` empacotado não a deixe presa sobre o app. O build usa o `SplashScreenDelay` do app quando há um atraso configurado e aplica 3 segundos por padrão no XML gerado.
+
 Depois disso é só editar `www/` (você ou o agente) e o app recarrega sozinho na mesma tela, porque o ui-router usa hash.
 
 Se o boot do app depende da rota inicial (por exemplo, um `otherwise('/inicio')` que espera o `deviceready` e abre o SQLite antes de liberar as outras telas), o reload na mesma tela roda o controller antes da hora: aparecem `{{expressões}}` cruas e `executeSql` de `null` nos logs. Nesse caso, use `"reloadKeepRoute": false`. Para sair da tela quebrada sem reinstalar nada, rode `devbridge launch`.

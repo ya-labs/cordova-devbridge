@@ -111,6 +111,29 @@ test('devbuild: sem servidor o app cai no www empacotado (ErrorUrl)', () => {
   assert.equal(patchConfigXml(once, 'http://localhost:8100'), once);
 });
 
+test('devbuild: a primeira instância do plugin de splash tem um temporizador próprio', () => {
+  const devUrl = 'http://localhost:8100';
+  const xml = `<widget id="x">
+    <content src="index.html" />
+    <preference name="AutoHideSplashScreen" value="false" />
+    <preference name="splashscreendelay" value="-1" />
+</widget>
+`;
+  const patched = patchConfigXml(xml, devUrl);
+  assert.match(patched, /<preference name="AutoHideSplashScreen" value="true" \/>/);
+  assert.match(patched, /<preference name="SplashScreenDelay" value="3000" \/>/);
+  assert.equal(patched.match(/AutoHideSplashScreen/gi).length, 1);
+  assert.equal(patched.match(/SplashScreenDelay/gi).length, 1);
+  assert.equal(patchConfigXml(patched, devUrl), patched);
+
+  const customDelay = patchConfigXml(xml.replace('value="-1"', 'value="1500"'), devUrl);
+  assert.match(customDelay, /<preference name="splashscreendelay" value="1500" \/>/);
+
+  const defaults = patchConfigXml(xml.replace(/^.*<preference.*\n/gm, ''), devUrl);
+  assert.match(defaults, /<preference name="AutoHideSplashScreen" value="true" \/>/);
+  assert.match(defaults, /<preference name="SplashScreenDelay" value="3000" \/>/);
+});
+
 test('config: carrega, normaliza bancos e resolve --db', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'devbridge-cfg-'));
   fs.mkdirSync(path.join(tmp, 'www/js'), { recursive: true });
